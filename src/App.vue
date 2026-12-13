@@ -27,6 +27,7 @@
             :icon="currentMeta.icon"
             :columns="currentMeta.columns"
             :accent="currentMeta.accent"
+            :rows="rows"
           />
         </div>
       </main>
@@ -35,10 +36,11 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import Sidebar from './components/Sidebar.vue'
 import Header from './components/Header.vue'
 import DataTable from './components/DataTable.vue'
+import api from './services/api'
 import { Sparkles } from 'lucide-vue-next'
 
 import {
@@ -160,6 +162,31 @@ const tables = {
 }
 
 const currentMeta = computed(() => tables[active.value])
+
+// Connexion à l'API pour les modules de Chaimae
+const rows = ref([])
+const endpoints = {
+  utilisateurs: '/utilisateurs',
+  patients: '/patients',
+  medecins: '/medecins',
+}
+
+async function loadRows() {
+  const url = endpoints[active.value]
+  if (!url) {
+    rows.value = []
+    return
+  }
+  try {
+    const res = await api.get(url)
+    rows.value = Array.isArray(res.data) ? res.data : res.data.data || []
+  } catch (e) {
+    rows.value = []
+  }
+}
+
+watch(active, loadRows)
+onMounted(loadRows)
 </script>
 
 <style scoped>
@@ -196,7 +223,7 @@ const currentMeta = computed(() => tables[active.value])
   align-items: center;
   gap: 16px;
   padding: 16px 20px;
-  background: linear-gradient(135deg, rgba(13, 148, 136, 0.06), rgba(14, 165, 233, 0.06));
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.06), rgba(14, 165, 233,  0.06));
   border: 1px solid rgba(13, 148, 136, 0.15);
   border-radius: var(--radius);
 }

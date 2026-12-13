@@ -3,7 +3,7 @@
     <div class="card-head">
       <div class="card-head-left">
         <h3>{{ title }}</h3>
-        <span class="count-badge">0 ligne</span>
+        <span class="count-badge">{{ rows.length }} ligne{{ rows.length > 1 ? 's' : '' }}</span>
       </div>
       <div class="card-head-actions">
         <button class="btn btn-ghost">
@@ -36,8 +36,35 @@
           </tr>
         </thead>
         <tbody>
-          <!-- Ligne vide stylée : la table est vide mais garde une allure pro -->
-          <tr class="empty-row">
+          <template v-if="rows.length">
+            <tr v-for="row in rows" :key="row.id">
+              <td class="check-col">
+                <input type="checkbox" />
+              </td>
+              <td v-for="col in columns" :key="col.key">
+                <img
+                  v-if="col.type === 'image' && rawValue(row, col)"
+                  :src="imageUrl(rawValue(row, col))"
+                  class="cell-img"
+                  alt=""
+                />
+                <span v-else-if="col.type === 'image'" class="cell-empty">—</span>
+                <span v-else-if="col.type === 'password'" class="cell-password">••••••••</span>
+                <span v-else>{{ displayValue(row, col) }}</span>
+              </td>
+              <td class="actions-col">
+                <div class="row-actions">
+                  <button class="icon-btn" title="Modifier">
+                    <Pencil :size="15" />
+                  </button>
+                  <button class="icon-btn danger" title="Supprimer">
+                    <Trash2 :size="15" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </template>
+          <tr v-else class="empty-row">
             <td :colspan="columns.length + 2">
               <div class="empty-state">
                 <div class="empty-illustration">
@@ -64,7 +91,7 @@
     </div>
 
     <div class="card-foot">
-      <span class="foot-info">Affichage de <strong>0</strong> à <strong>0</strong> sur <strong>0</strong> entrées</span>
+      <span class="foot-info">Affichage de <strong>{{ rows.length ? 1 : 0 }}</strong> à <strong>{{ rows.length }}</strong> sur <strong>{{ rows.length }}</strong> entrées</span>
       <div class="pagination">
         <button class="page-btn" disabled>
           <ChevronLeft :size="15" />
@@ -79,7 +106,7 @@
 </template>
 
 <script setup>
-import { Filter, Plus, ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import { Filter, Plus, ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-vue-next'
 
 defineProps({
   title: String,
@@ -87,6 +114,7 @@ defineProps({
   icon: [Object, Function],
   accent: { type: String, default: '#0d9488' },
   columns: { type: Array, default: () => [] },
+  rows: { type: Array, default: () => [] },
 })
 
 function typeLabel(t) {
@@ -96,6 +124,28 @@ function typeLabel(t) {
     datetime: 'DT', status: 'ENUM', file: 'FILE',
   }
   return map[t] || '—'
+}
+
+// L'API renvoie parfois RoleId alors que la colonne s'appelle roleId :
+// on essaie la clé exacte, puis avec une majuscule.
+function rawValue(row, col) {
+  if (row[col.key] !== undefined) return row[col.key]
+  const cap = col.key.charAt(0).toUpperCase() + col.key.slice(1)
+  return row[cap]
+}
+
+function displayValue(row, col) {
+  const v = rawValue(row, col)
+  if (v === null || v === undefined || v === '') return '—'
+  if (col.type === 'date' || col.type === 'datetime') {
+    const d = new Date(v)
+    return isNaN(d) ? v : d.toLocaleDateString('fr-CA')
+  }
+  return v
+}
+
+function imageUrl(name) {
+  return `http://localhost:5000/uploads/${name}`
 }
 </script>
 
@@ -221,6 +271,45 @@ function typeLabel(t) {
 
 .check-col, .actions-col { width: 48px; }
 .check-col input { accent-color: var(--accent); }
+
+.data-table tbody td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.data-table tbody tr:hover { background: #fafbfc; }
+
+.cell-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+.cell-empty { color: var(--text-muted); }
+.cell-password { color: var(--text-muted); letter-spacing: 2px; }
+
+.row-actions {
+  display: flex;
+  gap: 4px;
+}
+.icon-btn {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 8px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+.icon-btn.danger:hover { border-color: #ef4444; color: #ef4444; }
 
 .empty-row td {
   padding: 0;
