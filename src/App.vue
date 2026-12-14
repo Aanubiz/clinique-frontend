@@ -3,22 +3,10 @@
     <Sidebar :active="active" @navigate="active = $event" />
 
     <div class="main">
-      <Header :title="currentMeta.title" :subtitle="currentMeta.subtitle" :icon="currentMeta.icon" />
+      <Header :title="currentMeta.title" :subtitle="currentMeta.subtitle" :icon="currentMeta.icon" :accent="currentMeta.accent" />
 
       <main class="content">
         <div class="content-inner">
-          <!-- Bandeau info -->
-          <div class="banner">
-            <div class="banner-icon">
-              <Sparkles :size="20" />
-            </div>
-            <div class="banner-text">
-              <strong>Interface prête à être connectée</strong>
-              <span>Les tables ci-dessous sont vides — prêtes à recevoir vos données via l'API.</span>
-            </div>
-            <span class="banner-badge">Étape 1 · MEA</span>
-          </div>
-
           <!-- Table principale -->
           <DataTable
             :key="active"
@@ -28,6 +16,8 @@
             :columns="currentMeta.columns"
             :accent="currentMeta.accent"
             :rows="rows"
+            :loading="loading"
+            :error="error"
           />
         </div>
       </main>
@@ -41,11 +31,16 @@ import Sidebar from './components/Sidebar.vue'
 import Header from './components/Header.vue'
 import DataTable from './components/DataTable.vue'
 import api from './services/api'
-import { Sparkles } from 'lucide-vue-next'
 
 import {
-  ShieldCheck, Users, HeartPulse, Stethoscope, Building2,
-  CalendarDays, FileText, ScrollText,
+  ShieldCheck, 
+  Users, 
+  HeartPulse, 
+  Stethoscope, 
+  Building2,
+  CalendarDays, 
+  FileText, 
+  ScrollText,
 } from 'lucide-vue-next'
 
 const active = ref('roles')
@@ -165,23 +160,39 @@ const currentMeta = computed(() => tables[active.value])
 
 // Connexion à l'API pour les modules de Chaimae
 const rows = ref([])
+const loading = ref(false)
+const error = ref('')
 const endpoints = {
   utilisateurs: '/utilisateurs',
   patients: '/patients',
   medecins: '/medecins',
+  //Ajouter d'autres endpoints si nécessaire pour les modules d'Idris
+  roles: '/roles',
+  departments: '/departements',
+  rendezvous: '/rendez-vous',
+  consultations: '/consultations',
+  journal: '/journal-acces'
 }
 
 async function loadRows() {
   const url = endpoints[active.value]
   if (!url) {
     rows.value = []
+    loading.value = false
+    error.value = ''
     return
   }
+
+  loading.value = true
+  error.value = ''
   try {
     const res = await api.get(url)
     rows.value = Array.isArray(res.data) ? res.data : res.data.data || []
   } catch (e) {
     rows.value = []
+    error.value = 'Impossible de charger les données. Vérifiez que le serveur API et la base de données sont accessibles.'
+  } finally {
+    loading.value = false
   }
 }
 
@@ -218,61 +229,7 @@ onMounted(loadRows)
   gap: 24px;
 }
 
-.banner {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
-  background: linear-gradient(135deg, rgba(13, 148, 136, 0.06), rgba(14, 165, 233,  0.06));
-  border: 1px solid rgba(13, 148, 136, 0.15);
-  border-radius: var(--radius);
-}
-
-.banner-icon {
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, var(--primary), var(--accent));
-  color: white;
-  border-radius: 12px;
-  flex-shrink: 0;
-}
-
-.banner-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-}
-
-.banner-text strong {
-  font-size: 14px;
-  color: var(--text);
-}
-
-.banner-text span {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.banner-badge {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 6px 12px;
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  color: var(--primary-dark);
-  flex-shrink: 0;
-}
-
 @media (max-width: 768px) {
   .content { padding: 16px; }
-  .banner { flex-wrap: wrap; }
-  .banner-badge { display: none; }
 }
 </style>

@@ -42,8 +42,15 @@
 
 <script setup>
 import {
-  HeartPulse, ShieldCheck, Users, Stethoscope, Building2,
-  CalendarDays, FileText, ScrollText, HeartHandshake,
+  HeartPulse, 
+  ShieldCheck, 
+  Users, 
+  Stethoscope, 
+  Building2,
+  CalendarDays, 
+  FileText, 
+  ScrollText, 
+  HeartHandshake,
 } from 'lucide-vue-next'
 
 defineProps({
@@ -68,6 +75,7 @@ const items = [
   width: 260px;
   flex-shrink: 0;
   background: var(--sidebar-bg);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   padding: 24px 16px;

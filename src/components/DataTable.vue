@@ -27,16 +27,34 @@
             <th v-for="col in columns" :key="col.key">
               <div class="th-inner">
                 <span>{{ col.label }}</span>
-                <span class="type-tag" :class="`type-${col.type}`">
-                  {{ typeLabel(col.type) }}
-                </span>
               </div>
             </th>
             <th class="actions-col">Actions</th>
           </tr>
         </thead>
         <tbody>
-          <template v-if="rows.length">
+          <template v-if="loading">
+            <tr class="empty-row">
+              <td :colspan="columns.length + 2">
+                <div class="empty-state">
+                  <div class="loading-spinner" />
+                  <h4>Chargement des données</h4>
+                  <p>Récupération des {{ title.toLowerCase() }} depuis le serveur.</p>
+                </div>
+              </td>
+            </tr>
+          </template>
+          <template v-else-if="error">
+            <tr class="empty-row">
+              <td :colspan="columns.length + 2">
+                <div class="empty-state error-state">
+                  <h4>Les données ne peuvent pas être chargées</h4>
+                  <p>{{ error }}</p>
+                </div>
+              </td>
+            </tr>
+          </template>
+          <template v-else-if="rows.length">
             <tr v-for="row in rows" :key="row.id">
               <td class="check-col">
                 <input type="checkbox" />
@@ -115,16 +133,9 @@ defineProps({
   accent: { type: String, default: '#0d9488' },
   columns: { type: Array, default: () => [] },
   rows: { type: Array, default: () => [] },
+  loading: { type: Boolean, default: false },
+  error: { type: String, default: '' },
 })
-
-function typeLabel(t) {
-  const map = {
-    id: 'PK', text: 'TEXT', email: 'UNIQ', password: 'HASH',
-    image: 'IMG', fk: 'FK', date: 'DATE', time: 'TIME',
-    datetime: 'DT', status: 'ENUM', file: 'FILE',
-  }
-  return map[t] || '—'
-}
 
 // L'API renvoie parfois RoleId alors que la colonne s'appelle roleId :
 // on essaie la clé exacte, puis avec une majuscule.
@@ -381,6 +392,30 @@ function imageUrl(name) {
 }
 .empty-tag.more { background: color-mix(in srgb, var(--accent) 10%, white); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, white); }
 
+.loading-spinner {
+  width: 44px;
+  height: 44px;
+  border: 4px solid color-mix(in srgb, var(--accent) 15%, white);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  margin-bottom: 20px;
+  animation: spin 0.8s linear infinite;
+}
+
+.error-state {
+  border: 1px solid #fecaca;
+  background: #fff7f7;
+  border-radius: 10px;
+  margin: 24px;
+  padding: 28px 20px;
+}
+
+.error-state h4 { color: #b91c1c; }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 .card-foot {
   display: flex;
   align-items: center;
@@ -424,8 +459,10 @@ function imageUrl(name) {
 .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 @media (max-width: 640px) {
-  .card-head { flex-wrap: wrap; }
+  .card-head { flex-wrap: wrap; padding: 16px; }
   .card-head-actions { width: 100%; }
   .btn { flex: 1; justify-content: center; }
+  .card-foot { align-items: flex-start; gap: 12px; flex-direction: column; padding: 12px 16px; }
+  .empty-state { padding: 44px 16px; }
 }
 </style>

@@ -11,16 +11,7 @@
     </div>
 
     <div class="header-right">
-      <div class="search-box">
-        <Search :size="16" />
-        <input type="text" placeholder="Rechercher..." />
-        <kbd>⌘K</kbd>
-      </div>
-      <button class="icon-btn" title="Notifications">
-        <Bell :size="18" />
-        <span class="notif-dot" />
-      </button>
-      <div class="user-chip">
+      <div class="user-chip" title="Utilisateur administrateur">
         <div class="avatar">AD</div>
         <div class="user-info">
           <strong>Admin</strong>
@@ -32,8 +23,6 @@
 </template>
 
 <script setup>
-import { Search, Bell } from 'lucide-vue-next'
-
 defineProps({
   title: String,
   subtitle: String,
