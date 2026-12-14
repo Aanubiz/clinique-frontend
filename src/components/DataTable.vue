@@ -10,7 +10,7 @@
           <Filter :size="15" />
           Filtrer
         </button>
-        <button class="btn btn-primary">
+        <button v-if="crudEnabled" class="btn btn-primary" @click="$emit('create')">
           <Plus :size="15" />
           Ajouter
         </button>
@@ -72,10 +72,10 @@
               </td>
               <td class="actions-col">
                 <div class="row-actions">
-                  <button class="icon-btn" title="Modifier">
+                  <button v-if="crudEnabled" class="icon-btn" title="Modifier" @click="$emit('edit', row)">
                     <Pencil :size="15" />
                   </button>
-                  <button class="icon-btn danger" title="Supprimer">
+                  <button v-if="crudEnabled" class="icon-btn danger" title="Supprimer" @click="$emit('delete', row)">
                     <Trash2 :size="15" />
                   </button>
                 </div>
@@ -92,7 +92,8 @@
                   <span class="spark spark-3" />
                 </div>
                 <h4>Aucune donnée pour l'instant</h4>
-                <p>Cette table est vide. Cliquez sur <strong>Ajouter</strong> ou connectez votre API pour afficher les {{ title.toLowerCase() }}.</p>
+                <p v-if="crudEnabled">Cette table est vide. Cliquez sur <strong>Ajouter</strong> ou connectez votre API pour afficher les {{ title.toLowerCase() }}.</p>
+                <p v-else>Aucune entrée n’est disponible pour le moment.</p>
                 <div class="empty-tags">
                   <span v-for="col in columns.slice(0, 4)" :key="col.key" class="empty-tag">
                     {{ col.label }}
@@ -135,7 +136,10 @@ defineProps({
   rows: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
+  crudEnabled: { type: Boolean, default: false },
 })
+
+defineEmits(['create', 'edit', 'delete'])
 
 // L'API renvoie parfois RoleId alors que la colonne s'appelle roleId :
 // on essaie la clé exacte, puis avec une majuscule.

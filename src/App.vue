@@ -18,10 +18,25 @@
             :rows="rows"
             :loading="loading"
             :error="error"
+            :crud-enabled="crudEnabled"
+            @create="openCreateDialog"
+            @edit="openEditDialog"
+            @delete="deleteRow"
           />
         </div>
       </main>
     </div>
+
+    <CrudDialog
+      :open="dialogOpen"
+      :title="currentMeta.title"
+      :columns="currentMeta.columns"
+      :row="editingRow"
+      :busy="saving"
+      :error="crudError"
+      @save="saveRow"
+      @cancel="closeDialog"
+    />
   </div>
 </template>
 
@@ -30,6 +45,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import Sidebar from './components/Sidebar.vue'
 import Header from './components/Header.vue'
 import DataTable from './components/DataTable.vue'
+import CrudDialog from './components/CrudDialog.vue'
 import api from './services/api'
 
 import {
@@ -157,11 +173,17 @@ const tables = {
 }
 
 const currentMeta = computed(() => tables[active.value])
+const crudModules = new Set(['roles', 'departments', 'rendezvous', 'consultations'])
+const crudEnabled = computed(() => crudModules.has(active.value))
 
 // Connexion à l'API pour les modules de Chaimae
 const rows = ref([])
 const loading = ref(false)
 const error = ref('')
+const dialogOpen = ref(false)
+const editingRow = ref(null)
+const saving = ref(false)
+const crudError = ref('')
 const endpoints = {
   utilisateurs: '/utilisateurs',
   patients: '/patients',
@@ -190,9 +212,74 @@ async function loadRows() {
     rows.value = Array.isArray(res.data) ? res.data : res.data.data || []
   } catch (e) {
     rows.value = []
-    error.value = 'Impossible de charger les données. Vérifiez que le serveur API et la base de données sont accessibles.'
+    error.value = e.response?.data?.message || 'Impossible de charger les données. Vérifiez que le serveur API et la base de données sont accessibles.'
   } finally {
     loading.value = false
+  }
+}
+
+function openCreateDialog() {
+  editingRow.value = null
+  crudError.value = ''
+  dialogOpen.value = true
+}
+
+function openEditDialog(row) {
+  editingRow.value = row
+  crudError.value = ''
+  dialogOpen.value = true
+}
+
+function closeDialog() {
+  if (saving.value) return
+  dialogOpen.value = false
+  editingRow.value = null
+  crudError.value = ''
+}
+
+async function saveRow(values) {
+  const url = endpoints[active.value]
+  if (!url || !crudEnabled.value) return
+
+  saving.value = true
+  crudError.value = ''
+  try {
+    const hasFile = Object.values(values).some((value) => value instanceof File)
+    let payload = values
+    if (hasFile) {
+      payload = new FormData()
+      for (const [key, value] of Object.entries(values)) {
+        if (value !== null && value !== undefined && value !== '') payload.append(key, value)
+      }
+    }
+
+    if (editingRow.value) {
+      await api.put(`${url}/${editingRow.value.id}`, payload)
+    } else {
+      await api.post(url, payload)
+    }
+
+    dialogOpen.value = false
+    editingRow.value = null
+    await loadRows()
+  } catch (e) {
+    crudError.value = e.response?.data?.message || 'Enregistrement impossible. Vérifiez vos droits et les champs saisis.'
+  } finally {
+    saving.value = false
+  }
+}
+
+async function deleteRow(row) {
+  const url = endpoints[active.value]
+  if (!url || !crudEnabled.value) return
+  if (!window.confirm(`Supprimer cette entrée de ${currentMeta.value.title.toLowerCase()} ? Cette action est irréversible.`)) return
+
+  error.value = ''
+  try {
+    await api.delete(`${url}/${row.id}`)
+    await loadRows()
+  } catch (e) {
+    error.value = e.response?.data?.message || 'Suppression impossible. Vérifiez vos droits et réessayez.'
   }
 }
 
