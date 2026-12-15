@@ -1,44 +1,20 @@
-# clinique-frontend
+# Clinique Santé - Frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+Interface de gestion des données d'une clinique. Le projet est construit avec Vue 3 et Vite et communique avec une API REST Express sur le port 5000.
 
-## Recommended IDE Setup
+## Fonctionnalités
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- Navigation entre les modules par volet latéral.
+- Chargement des données depuis une API REST.
+- Authentification JWT avec stockage du token dans le navigateur.
+- Affichage du nom complet de l'utilisateur connecté.
+- CRUD selon les droits du compte connecté.
+- Formulaires adaptés aux champs, dates, heures, fichiers et clés étrangères.
+- Confirmation avant suppression.
+- États chargement, erreur API et liste vide.
+- Interface responsive pour bureau et mobile.
 
-## Recommended Browser Setup
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+## Licence
 
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
-npm run dev
-```
-
-### Compile and Minify for Production
-
-```sh
-npm run build
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
-npm run lint
-```
+Consultez le fichier `LICENSE` pour les conditions d'utilisation du projet.
