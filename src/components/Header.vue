@@ -11,13 +11,14 @@
     </div>
 
     <div class="header-right">
-      <div class="user-chip" title="Utilisateur administrateur">
-        <div class="avatar">AD</div>
+      <button v-if="authenticated" class="user-chip user-chip-button" type="button" title="Se déconnecter" @click="$emit('logout')">
+        <div class="avatar">{{ initials }}</div>
         <div class="user-info">
-          <strong>Admin</strong>
-          <span>Administrateur</span>
+          <strong>{{ displayName }}</strong>
+          <span>Déconnexion</span>
         </div>
-      </div>
+      </button>
+      <button v-else class="login-button" type="button" @click="$emit('login')">Se connecter</button>
     </div>
   </header>
 </template>
@@ -28,7 +29,12 @@ defineProps({
   subtitle: String,
   icon: [Object, Function],
   accent: { type: String, default: '#0d9488' },
+  authenticated: { type: Boolean, default: false },
+  displayName: { type: String, default: 'Utilisateur' },
+  initials: { type: String, default: 'US' },
 })
+
+defineEmits(['login', 'logout'])
 </script>
 
 <style scoped>
@@ -137,6 +143,24 @@ defineProps({
   border-radius: 50%;
   border: 2px solid white;
 }
+
+user-chip-button, .login-button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.login-button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.login-button:hover { border-color: var(--primary); color: var(--primary-dark); }
 
 .user-chip {
   display: flex;

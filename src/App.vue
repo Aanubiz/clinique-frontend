@@ -3,7 +3,17 @@
     <Sidebar :active="active" @navigate="active = $event" />
 
     <div class="main">
-      <Header :title="currentMeta.title" :subtitle="currentMeta.subtitle" :icon="currentMeta.icon" :accent="currentMeta.accent" />
+      <Header
+        :title="currentMeta.title"
+        :subtitle="currentMeta.subtitle"
+        :icon="currentMeta.icon"
+        :accent="currentMeta.accent"
+        :authenticated="authenticated"
+        :display-name="displayName"
+        :initials="initials"
+        @login="loginDialogOpen = true"
+        @logout="logout"
+      />
 
       <main class="content">
         <div class="content-inner">
@@ -18,7 +28,7 @@
             :rows="rows"
             :loading="loading"
             :error="error"
-            :crud-enabled="crudEnabled"
+            :crud-enabled="canMutate"
             @create="openCreateDialog"
             @edit="openEditDialog"
             @delete="deleteRow"
@@ -26,6 +36,14 @@
         </div>
       </main>
     </div>
+
+    <LoginDialog
+      :open="loginDialogOpen"
+      :busy="loggingIn"
+      :error="loginError"
+      @submit="login"
+      @cancel="closeLoginDialog"
+    />
 
     <CrudDialog
       :open="dialogOpen"
@@ -46,6 +64,7 @@ import Sidebar from './components/Sidebar.vue'
 import Header from './components/Header.vue'
 import DataTable from './components/DataTable.vue'
 import CrudDialog from './components/CrudDialog.vue'
+import LoginDialog from './components/LoginDialog.vue'
 import api from './services/api'
 
 import {
@@ -173,7 +192,15 @@ const tables = {
 }
 
 const currentMeta = computed(() => tables[active.value])
-const crudModules = new Set(['roles', 'departments', 'rendezvous', 'consultations'])
+const crudModules = new Set([
+  'utilisateurs',
+  'patients',
+  'medecins',
+  'roles',
+  'departments',
+  'rendezvous',
+  'consultations',
+])
 const crudEnabled = computed(() => crudModules.has(active.value))
 
 // Connexion à l'API pour les modules de Chaimae
@@ -181,6 +208,24 @@ const rows = ref([])
 const loading = ref(false)
 const error = ref('')
 const dialogOpen = ref(false)
+const loginDialogOpen = ref(false)
+const loggingIn = ref(false)
+const loginError = ref('')
+const token = ref(localStorage.getItem('token') || '')
+const authName = ref(localStorage.getItem('authName') || '')
+const authenticated = computed(() => Boolean(token.value))
+const canMutate = computed(() => crudEnabled.value && authenticated.value)
+const displayName = computed(() => {
+  if (authName.value) return authName.value
+  const email = localStorage.getItem('authEmail')
+  return email ? email.split('@')[0] : 'Utilisateur'
+})
+const initials = computed(() => {
+  const name = displayName.value
+  return name === 'Utilisateur'
+    ? 'US'
+    : name.split(/[._-]/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('')
+})
 const editingRow = ref(null)
 const saving = ref(false)
 const crudError = ref('')
@@ -196,6 +241,55 @@ const endpoints = {
   journal: '/journal-acces'
 }
 
+async function login(credentials) {
+  loggingIn.value = true
+  loginError.value = ''
+  try {
+    const res = await api.post('/auth/login', credentials)
+    token.value = res.data.token
+    localStorage.setItem('token', token.value)
+    localStorage.setItem('authEmail', credentials.email)
+
+    try {
+      const payload = JSON.parse(atob(token.value.split('.')[1]))
+      if (payload.id) {
+        const userRes = await api.get(`/utilisateurs/${payload.id}`)
+        authName.value = userRes.data.nom || ''
+        if (authName.value) localStorage.setItem('authName', authName.value)
+      }
+    } catch {
+      authName.value = ''
+      localStorage.removeItem('authName')
+    }
+
+    loginDialogOpen.value = false
+    await loadRows()
+  } catch (e) {
+    loginError.value = e.response?.data?.message || 'Connexion impossible. Vérifiez vos identifiants.'
+  } finally {
+    loggingIn.value = false
+  }
+}
+
+//Ferme la boite de dialoque de connexion et réinitialise le mot de passe et l'erreur
+function closeLoginDialog() {
+  if (loggingIn.value) return
+  loginDialogOpen.value = false
+  loginError.value = ''
+}
+
+//Se déconnecter de l'application
+function logout() {
+  token.value = ''
+  authName.value = ''
+  localStorage.removeItem('token')//réinitialise le token
+  localStorage.removeItem('authEmail')//Supprime les infos de connexion
+  localStorage.removeItem('authName')
+  rows.value = []
+  if (crudEnabled.value) loadRows() 
+}
+
+// Charge les données de la table active depuis l'API
 async function loadRows() {
   const url = endpoints[active.value]
   if (!url) {
@@ -218,18 +312,21 @@ async function loadRows() {
   }
 }
 
+// Ouvre la boîte de dialogue pour créer une nouvelle entrée
 function openCreateDialog() {
   editingRow.value = null
   crudError.value = ''
   dialogOpen.value = true
 }
 
+// Ouvre la boîte de dialogue pour modifier une entrée existante
 function openEditDialog(row) {
   editingRow.value = row
   crudError.value = ''
   dialogOpen.value = true
 }
 
+// Ferme la boîte de dialogue 
 function closeDialog() {
   if (saving.value) return
   dialogOpen.value = false
@@ -237,9 +334,10 @@ function closeDialog() {
   crudError.value = ''
 }
 
+// Enregistre les modifications d'une entrée
 async function saveRow(values) {
   const url = endpoints[active.value]
-  if (!url || !crudEnabled.value) return
+  if (!url || !canMutate.value) return
 
   saving.value = true
   crudError.value = ''
@@ -269,9 +367,10 @@ async function saveRow(values) {
   }
 }
 
+// Supprime une entrée
 async function deleteRow(row) {
   const url = endpoints[active.value]
-  if (!url || !crudEnabled.value) return
+  if (!url || !canMutate.value) return
   if (!window.confirm(`Supprimer cette entrée de ${currentMeta.value.title.toLowerCase()} ? Cette action est irréversible.`)) return
 
   error.value = ''

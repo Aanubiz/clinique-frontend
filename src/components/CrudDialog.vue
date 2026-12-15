@@ -67,7 +67,11 @@ watch([() => props.open, () => props.row, fields], () => {
   if (!props.open) return
   for (const key of Object.keys(values)) delete values[key]
   for (const field of fields.value) {
-    values[field.key] = field.type === 'file' ? null : normalizeValue(props.row?.[field.key], field.type)
+    if (props.row && field.type === 'password') {
+      values[field.key] = ''
+    } else {
+      values[field.key] = field.type === 'file' ? null : normalizeValue(props.row?.[field.key], field.type)
+    }
   }
 }, { immediate: true })
 
@@ -81,6 +85,7 @@ function normalizeValue(value, type) {
 
 function inputType(field) {
   if (field.type === 'email') return 'email'
+  if (field.type === 'password') return 'password'
   if (field.type === 'date' || field.type === 'time') return field.type
   if (field.type === 'fk' || field.key === 'id') return 'number'
   return 'text'
